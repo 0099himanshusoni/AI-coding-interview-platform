@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum Status {
+  PENDING
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT
+  COMPILE_ERROR
+  RUNTIME_ERROR
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  TIMEOUT
+  ABANDONED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String?
+  email        String       @unique
+  image        String?
+  passwordHash String?
+  accounts     Account[]
+  sessions     Session[]
+  submissions      Submission[]
+  achievements     Achievement[]
+  interviewSessions InterviewSession[]
+  notes            Note[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Problem {
+  id          String     @id @default(cuid())
+  title       String
+  slug        String     @unique
+  difficulty  Difficulty @default(EASY)
+  description String
+  examples    Example[]
+  constraints String  @default("[]")
+  starterCode String     @default("")
+  testCases   TestCase[]
+  topics      Topic[]
+  submissions Submission[]
+  hints       Hint[]
+  solutions        Solution[]
+  interviewSessions InterviewSession[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+}
+
+model Example {
+  id          String  @id @default(cuid())
+  problemId   String
+  input       String
+  output      String
+  explanation String?
+  problem     Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
+model TestCase {
+  id        String   @id @default(cuid())
+  problemId String
+  input     String
+  expected  String
+  isHidden  Boolean  @default(false)
+  order     Int      @default(0)
+  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
+model Topic {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  problems Problem[]
+}
+
+model Hint {
+  id        String  @id @default(cuid())
+  problemId String
+  content   String
+  order     Int     @default(0)
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
+model Solution {
+  id              String  @id @default(cuid())
+  problemId       String
+  approach        String
+  code            String
+  language        String  @default("javascript")
+  explanation     String
+  timeComplexity  String
+  spaceComplexity String
+  problem         Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
+model Submission {
+  id          String      @id @default(cuid())
+  userId      String
+  problemId   String
+  code        String
+  language    String      @default("javascript")
+  status      Status      @default(PENDING)
+  testResults TestResult[]
+  createdAt   DateTime    @default(now())
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem     Problem     @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
+model TestResult {
+  id           String     @id @default(cuid())
+  submissionId String
+  testCaseId   String
+  passed       Boolean
+  actualOutput String?
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model InterviewSession {
+  id         String          @id @default(cuid())
+  userId     String
+  problemId  String?
+  difficulty String          @default("BEGINNER")
+  status     SessionStatus   @default(IN_PROGRESS)
+  timeLimit  Int             @default(1800)
+  startedAt  DateTime        @default(now())
+  endedAt    DateTime?
+  type       String          @default("CODING")
+  resumeText String?
+  skills     String?
+  timeline    String?
+  shareCode   String?           @unique
+  peerQuestion String?
+  player2Id   String?
+  player2Code String?
+  player2User String?
+  feedback    InterviewFeedback?
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem     Problem?          @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
+model InterviewFeedback {
+  id             String  @id @default(cuid())
+  sessionId      String  @unique
+  overallScore   Float?
+  communication  Float?
+  problemSolving Float?
+  codeQuality    Float?
+  notes          String?
+  session        InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String
+  title       String
+  description String
+  unlockedAt  DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  content   String
+  problemId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StudyMaterial {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  subject   String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
